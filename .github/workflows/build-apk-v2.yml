@@ -1,0 +1,49 @@
+
+name: Build CampusRun APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract source code
+        run: unzip -q CampusRun-source.zip
+
+      - name: Check project files
+        run: |
+          test -f CampusRun/settings.gradle
+          test -f CampusRun/app/build.gradle
+
+      - name: Build APK
+        run: gradle -p CampusRun assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampusRun-APK
+          path: CampusRun/app/build/outputs/apk/debug/app-debug.apk
